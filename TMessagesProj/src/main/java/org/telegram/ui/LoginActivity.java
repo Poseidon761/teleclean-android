@@ -3115,10 +3115,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             TLRPC.TL_codeSettings settings = new TLRPC.TL_codeSettings();
             settings.allow_flashcall = simcardAvailable && allowCall && allowCancelCall && allowReadCallLog;
             settings.allow_missed_call = simcardAvailable && allowCall;
-            settings.allow_app_hash = settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
-            if (forceDisableSafetyNet || TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)) {
-                settings.allow_firebase = false;
-            }
+            final String smsHash = BuildVars.getSmsHash();
+            final boolean hasGoogleServices = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+            settings.allow_app_hash = hasGoogleServices && smsHash != null;
+            settings.allow_firebase = hasGoogleServices && !forceDisableSafetyNet && !TextUtils.isEmpty(BuildVars.SAFETYNET_KEY);
 
             ArrayList<TLRPC.TL_auth_authorization> loginTokens = AuthTokensHelper.getSavedLogInTokens();
             if (loginTokens != null) {
@@ -3157,7 +3157,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
             preferences.edit().remove("sms_hash_code").apply();
             if (settings.allow_app_hash) {
-                preferences.edit().putString("sms_hash", BuildVars.getSmsHash()).apply();
+                preferences.edit().putString("sms_hash", smsHash).apply();
             } else {
                 preferences.edit().remove("sms_hash").apply();
             }

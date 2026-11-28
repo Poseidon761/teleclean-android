@@ -96,6 +96,9 @@ public class BuildVars {
     }
 
     public static String getSmsHash() {
+        if (ApplicationLoader.applicationContext.getPackageName().startsWith("com.poseidon761.teleclean")) {
+            return null;
+        }
         return ApplicationLoader.isStandaloneBuild() ? "w0lkcmTZkKh" : (DEBUG_VERSION ? "O2P2z+/jBpJ" : "oLeq9AcOZkT");
     }
 }

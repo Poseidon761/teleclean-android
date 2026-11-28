@@ -6307,10 +6307,11 @@ public class PassportActivity extends BaseFragment implements NotificationCenter
         req.phone_number = phone;
         req.settings = new TLRPC.TL_codeSettings();
         req.settings.allow_flashcall = simcardAvailable && allowCall;
-        req.settings.allow_app_hash = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+        final String smsHash = BuildVars.getSmsHash();
+        req.settings.allow_app_hash = smsHash != null && PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         if (req.settings.allow_app_hash) {
-            preferences.edit().putString("sms_hash", BuildVars.getSmsHash()).commit();
+            preferences.edit().putString("sms_hash", smsHash).commit();
         } else {
             preferences.edit().remove("sms_hash").commit();
         }
