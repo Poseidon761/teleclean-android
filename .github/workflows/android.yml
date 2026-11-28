@@ -11,13 +11,20 @@ on:
         description: Build and publish a signed GitHub Release
         type: boolean
         default: false
+      debug_run_id:
+        description: Reuse a debug APK from an earlier Android workflow run
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   apk:
-    if: github.event_name != 'workflow_dispatch' || !inputs.publish || github.ref_name == github.event.repository.default_branch
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      (inputs.debug_run_id == '' && (!inputs.publish || github.ref_name == github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -111,12 +118,18 @@ jobs:
 
   smoke-test:
     needs: apk
+    if: >-
+      always() && (needs.apk.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.publish && inputs.debug_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: teleclean-${{ needs.apk.outputs.version }}
+          pattern: teleclean-v*
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.debug_run_id || github.run_id }}
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -125,7 +138,6 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@9125fe764b516df676e33c5e6df011c6f375ef88
         env:
           PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
-          VERSION: ${{ needs.apk.outputs.version }}
         with:
           api-level: 35
           arch: x86_64
@@ -134,12 +146,16 @@ jobs:
           disable-animations: true
           script: |
             if [ "$PUBLISH" = true ]; then echo com.poseidon761.teleclean > package.txt; else echo com.poseidon761.teleclean.debug > package.txt; fi
-            adb install "TeleClean-$VERSION.apk"
+            sha256sum --check SHA256SUMS
+            adb install TeleClean-v*.apk
+            adb shell am force-stop com.google.android.apps.nexuslauncher
             adb shell cmd uimode night no
             adb shell am start -W -n "$(cat package.txt)/org.telegram.ui.LaunchActivity" > launch-light.log && grep -F "Status: ok" launch-light.log
             mkdir -p screenshots
             sleep 4
             adb shell pidof -s "$(cat package.txt)"
+            adb shell uiautomator dump /sdcard/teleclean-screen.xml
+            adb shell cat /sdcard/teleclean-screen.xml | grep -F 'text="Start Messaging"'
             adb exec-out screencap -p > screenshots/welcome-light.png
             adb shell cmd uimode night yes
             sleep 4
@@ -150,7 +166,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: emulator-${{ needs.apk.outputs.version }}
+          name: emulator-${{ needs.apk.outputs.version || inputs.debug_run_id }}
           path: |
             screenshots/
             launch-light.log
