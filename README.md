@@ -8,7 +8,7 @@ The chat list uses full-width bottom navigation and hides folder tabs by default
 
 The Android workflow uses JDK 17, Android SDK 36, NDK 27.2.12479018, CMake 3.22.1, and the Gradle wrapper. Pushes and pull requests build an installable debug APK with the package ID `com.poseidon761.teleclean.debug`. Telegram sign-in and Firebase notifications require application credentials.
 
-For a signed release, add the following Actions secrets and run the Android workflow with publishing enabled.
+For a signed APK, add the following Actions secrets and run the Android workflow with the signed build option enabled. The APK is available as a workflow artifact.
 
 | Secret | Value |
 | --- | --- |

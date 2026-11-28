@@ -7,8 +7,8 @@ on:
     branches: [master]
   workflow_dispatch:
     inputs:
-      publish:
-        description: Build and publish a signed GitHub Release
+      signed:
+        description: Build a signed standalone APK
         type: boolean
         default: false
       debug_run_id:
@@ -24,7 +24,7 @@ jobs:
   apk:
     if: >-
       github.event_name != 'workflow_dispatch' ||
-      (inputs.debug_run_id == '' && (!inputs.publish || github.ref_name == github.event.repository.default_branch))
+      (inputs.debug_run_id == '' && (!inputs.signed || github.ref_name == github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -51,10 +51,10 @@ jobs:
           echo "$(dirname "$sdkmanager")" >> "$GITHUB_PATH"
           "$sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
       - name: Build debug APK
-        if: github.event_name != 'workflow_dispatch' || !inputs.publish
+        if: github.event_name != 'workflow_dispatch' || !inputs.signed
         run: ./gradlew :TMessagesProj_AppStandalone:assembleAfatDebug --max-workers=2
       - name: Build signed APK
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: github.event_name == 'workflow_dispatch' && inputs.signed
         env:
           TELECLEAN_API_ID: ${{ secrets.TELECLEAN_API_ID }}
           TELECLEAN_API_HASH: ${{ secrets.TELECLEAN_API_HASH }}
@@ -83,12 +83,12 @@ jobs:
       - name: Verify APK
         id: verify
         env:
-          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+          SIGNED: ${{ github.event_name == 'workflow_dispatch' && inputs.signed }}
         run: |
           tools="$ANDROID_HOME/build-tools/36.0.0"
           package=com.poseidon761.teleclean.debug
           variant=debug
-          if [[ "$PUBLISH" == true ]]; then
+          if [[ "$SIGNED" == true ]]; then
             package=com.poseidon761.teleclean
             variant=standalone
           fi
@@ -120,7 +120,7 @@ jobs:
     needs: apk
     if: >-
       always() && (needs.apk.result == 'success' ||
-      (github.event_name == 'workflow_dispatch' && !inputs.publish && inputs.debug_run_id != ''))
+      (github.event_name == 'workflow_dispatch' && !inputs.signed && inputs.debug_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -137,7 +137,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@9125fe764b516df676e33c5e6df011c6f375ef88
         env:
-          PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+          SIGNED: ${{ github.event_name == 'workflow_dispatch' && inputs.signed }}
         with:
           api-level: 35
           arch: x86_64
@@ -145,7 +145,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            if [ "$PUBLISH" = true ]; then echo com.poseidon761.teleclean > package.txt; else echo com.poseidon761.teleclean.debug > package.txt; fi
+            if [ "$SIGNED" = true ]; then echo com.poseidon761.teleclean > package.txt; else echo com.poseidon761.teleclean.debug > package.txt; fi
             sha256sum --check SHA256SUMS
             adb install TeleClean-v*.apk
             adb shell am force-stop com.google.android.apps.nexuslauncher
@@ -171,25 +171,3 @@ jobs:
             screenshots/
             launch-light.log
             crashes.log
-
-  release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
-    needs: [apk, smoke-test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency: teleclean-release
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: teleclean-${{ needs.apk.outputs.version }}
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.apk.outputs.version }}
-        run: |
-          sha256sum --check SHA256SUMS
-          gh release create "$VERSION" "TeleClean-$VERSION.apk" SHA256SUMS \
-            --target "$GITHUB_SHA" --title "TeleClean $VERSION" \
-            --notes "TeleClean is an unofficial Android client using the Telegram API. Install the APK below."
