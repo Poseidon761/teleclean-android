@@ -227,8 +227,8 @@ public class ThemeColors {
         defaultColors[key_actionBarDefaultArchivedSearchPlaceholder] = 0xff838c96;
 
         defaultColors[key_chats_onlineCircle] = 0xff4bcb1c;
-        defaultColors[key_chats_unreadCounter] = TELEGRAM_COLOR;
-        defaultColors[key_chats_unreadCounterMuted] = 0xffBEC3C7;
+        defaultColors[key_chats_unreadCounter] = 0xff1475bb;
+        defaultColors[key_chats_unreadCounterMuted] = 0xff626d7a;
         defaultColors[key_chats_unreadCounterText] = 0xffffffff;
         defaultColors[key_chats_archiveBackground] = TELEGRAM_COLOR;
         defaultColors[key_chats_archivePinBackground] = 0xff9faab3;

@@ -317,7 +317,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             canvas.drawRoundRect(
                     x - sWidth / 2f, (getHeight() - sHeight) / 2f,
                     x + sWidth / 2f, (getHeight() + sHeight) / 2f,
-                    sHeight / 2f, sHeight / 2f, selectorPaint);
+                    dp(12), dp(12), selectorPaint);
         }
 
         super.dispatchDraw(canvas);

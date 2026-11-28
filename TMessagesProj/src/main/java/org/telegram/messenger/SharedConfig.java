@@ -320,7 +320,7 @@ public class SharedConfig {
     public static boolean useSystemBoldFont;
     public static int fontSize = 16;
     public static boolean fontSizeIsDefault;
-    public static int bubbleRadius = 17;
+    public static int bubbleRadius = 11;
     public static int ivFontSize = 16;
     public static boolean proxyRotationEnabled;
     public static int proxyRotationTimeout;
@@ -345,6 +345,16 @@ public class SharedConfig {
 
     public static boolean drawDialogIcons;
     public static boolean useThreeLinesLayout;
+
+    public static final int UNREAD_COUNT = 0;
+    public static final int UNREAD_COMPACT = 1;
+    public static final int UNREAD_DOT = 2;
+    public static final int UNREAD_HIDDEN = 3;
+
+    public static boolean showChatFolders;
+    public static int privateUnreadStyle;
+    public static int groupUnreadStyle = UNREAD_COMPACT;
+    public static int channelUnreadStyle = UNREAD_DOT;
     public static boolean archiveHidden;
 
     private static int chatSwipeAction;
@@ -614,7 +624,7 @@ public class SharedConfig {
             repeatMode = preferences.getInt("repeatMode", 0);
             fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16);
             fontSizeIsDefault = !preferences.contains("fons_size");
-            bubbleRadius = preferences.getInt("bubbleRadius", 17);
+            bubbleRadius = preferences.getInt("bubbleRadius", 11);
             ivFontSize = preferences.getInt("iv_font_size", fontSize);
             allowBigEmoji = preferences.getBoolean("allowBigEmoji", true);
             useSystemEmoji = preferences.getBoolean("useSystemEmoji", false);
@@ -643,6 +653,10 @@ public class SharedConfig {
             noSoundHintShowed = preferences.getBoolean("noSoundHintShowed", false);
             directShareHash = preferences.getString("directShareHash2", null);
             useThreeLinesLayout = preferences.getBoolean("useThreeLinesLayout", false);
+            showChatFolders = preferences.getBoolean("showChatFolders", false);
+            privateUnreadStyle = preferences.getInt("privateUnreadStyle", UNREAD_COUNT);
+            groupUnreadStyle = preferences.getInt("groupUnreadStyle", UNREAD_COMPACT);
+            channelUnreadStyle = preferences.getInt("channelUnreadStyle", UNREAD_DOT);
             archiveHidden = preferences.getBoolean("archiveHidden", false);
             distanceSystemType = preferences.getInt("distanceSystemType", 0);
             keepMedia = preferences.getInt("keep_media", CacheByChatsController.KEEP_MEDIA_ONE_MONTH);

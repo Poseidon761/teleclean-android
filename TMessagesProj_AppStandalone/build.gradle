@@ -1,6 +1,16 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
 
+def firebaseConfig = providers.environmentVariable('TELECLEAN_FIREBASE_CONFIG').orNull
+def signingFile = providers.environmentVariable('TELECLEAN_KEYSTORE').orNull
+
+if (firebaseConfig != null) {
+    apply plugin: 'com.google.gms.google-services'
+    tasks.matching { it.name.endsWith('GoogleServices') }.configureEach {
+        googleServicesJsonFiles.set([file(firebaseConfig)])
+    }
+}
+
 repositories {
     mavenCentral()
     google()
@@ -27,7 +37,7 @@ android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.applicationId = "com.poseidon761.teleclean"
 
 
     lintOptions {
@@ -49,18 +59,13 @@ android {
     }
 
     signingConfigs {
-        debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
-        }
-
-        release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+        if (signingFile != null) {
+            release {
+                storeFile file(signingFile)
+                storePassword providers.environmentVariable('TELECLEAN_STORE_PASSWORD').get()
+                keyAlias providers.environmentVariable('TELECLEAN_KEY_ALIAS').get()
+                keyPassword providers.environmentVariable('TELECLEAN_KEY_PASSWORD').get()
+            }
         }
     }
 
@@ -74,8 +79,7 @@ android {
         debug {
             debuggable true
             jniDebuggable true
-            signingConfig signingConfigs.debug
-            applicationIdSuffix ".web"
+            applicationIdSuffix ".debug"
             minifyEnabled false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
@@ -85,8 +89,7 @@ android {
             matchingFallbacks = ['release']
             debuggable false
             jniDebuggable false
-            signingConfig signingConfigs.release
-            applicationIdSuffix ".web"
+            signingConfig signingConfigs.findByName("release")
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
@@ -109,21 +112,17 @@ android {
             ndk {
                 abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             }
-            ext {
-                abiVersionCode = 9
-            }
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
             }
         }
     }
 
-    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+    defaultConfig.versionCode = 1
 
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            outputFileName = "app.apk"
-            output.versionCodeOverride = defaultConfig.versionCode * 10 + variant.productFlavors.get(0).abiVersionCode
+            outputFileName = "TeleClean-v${defaultConfig.versionCode}.apk"
         }
     }
 
@@ -137,7 +136,8 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 36
-        versionName APP_VERSION_NAME
+        versionName "v${defaultConfig.versionCode}"
+        manifestPlaceholders = [telecleanMapsApiKey: providers.environmentVariable("TELECLEAN_MAPS_API_KEY").getOrElse("")]
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true
@@ -162,5 +162,3 @@ android {
         checkReleaseBuilds false
     }
 }
-
-apply plugin: 'com.google.gms.google-services'

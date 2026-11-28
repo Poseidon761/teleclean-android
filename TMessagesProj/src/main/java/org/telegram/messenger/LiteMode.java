@@ -267,6 +267,7 @@ public class LiteMode {
             batteryDefaultValue = BATTERY_MEDIUM;
         }
 
+        defaultValue &= ~(FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS);
         final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         if (!preferences.contains("lite_mode6")) {
             if (preferences.contains("lite_mode5")) {

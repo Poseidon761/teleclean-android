@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="TeleCleanIntro">יישום לא רשמי המתחבר לטלגרם באמצעות Telegram API.</string>
+    <string name="TeleCleanChatList">תצוגת רשימת הצ׳אטים</string>
+    <string name="TeleCleanShowFolders">הצגת תיקיות צ׳אט</string>
+    <string name="TeleCleanPrivateChats">צ׳אטים פרטיים</string>
+    <string name="TeleCleanGroups">קבוצות</string>
+    <string name="TeleCleanChannels">ערוצים</string>
+    <string name="TeleCleanUnreadCount">מונה</string>
+    <string name="TeleCleanUnreadCompact">עד ‎99+‎</string>
+    <string name="TeleCleanUnreadDot">נקודה</string>
+    <string name="TeleCleanUnreadHidden">מוסתר</string>
+</resources>

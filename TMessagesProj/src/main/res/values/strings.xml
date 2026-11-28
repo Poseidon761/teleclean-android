@@ -11679,4 +11679,15 @@
     <string name="FpnvConsentSimSlot">SIM Slot</string>
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
+    <string name="TeleCleanName">TeleClean</string>
+    <string name="TeleCleanIntro">An unofficial client that connects to Telegram using the Telegram API.</string>
+    <string name="TeleCleanChatList">Chat list display</string>
+    <string name="TeleCleanShowFolders">Show chat folders</string>
+    <string name="TeleCleanPrivateChats">Private chats</string>
+    <string name="TeleCleanGroups">Groups</string>
+    <string name="TeleCleanChannels">Channels</string>
+    <string name="TeleCleanUnreadCount">Count</string>
+    <string name="TeleCleanUnreadCompact">Up to 99+</string>
+    <string name="TeleCleanUnreadDot">Dot</string>
+    <string name="TeleCleanUnreadHidden">Hidden</string>
 </resources>

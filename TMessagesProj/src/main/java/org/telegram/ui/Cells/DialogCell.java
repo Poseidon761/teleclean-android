@@ -650,6 +650,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     protected float xOffset;
 
     private boolean drawCount;
+    private boolean drawUnreadDot;
     private boolean drawGramTransfer;
     private int gramTransferLeft;
     private LayerDrawable gramTransferDrawable;
@@ -1069,6 +1070,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private int getCollapsedHeight() {
         int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
+        if (usesChatListBadge() && !useForceThreeLines && !SharedConfig.useThreeLinesLayout && !isForumCell()) {
+            height += dp(4);
+        }
         if (useSeparator || true) {
             height += 1;
         }
@@ -1322,6 +1326,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         currentDialogFolderDialogsCount = 0;
         CharSequence nameString = "";
         String timeString = "";
+        drawUnreadDot = false;
         String countString = null;
         String mentionString = null;
         CharSequence messageString = "";
@@ -2167,14 +2172,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     if (clearingDialog) {
                         drawCount = false;
                         showChecks = false;
-                    } else if (unreadCount != 0) {
-                        drawCount = true;
-                        countString = String.format("%d", unreadCount);
-                    } else if (markUnread) {
-                        drawCount = true;
-                        countString = "";
                     } else {
-                        drawCount = false;
+                        countString = getUnreadBadgeText(unreadCount, markUnread);
+                        drawCount = countString != null;
                     }
                     if (mentionCount != 0) {
                         drawMention = true;
@@ -2497,7 +2497,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 thumbImage[i].setImageCoords(thumbLeft + (thumbSize + 2) * i, avatarTop + dp(31) + (twoLinesForName ? dp(20) : 0) - (!(useForceThreeLines || SharedConfig.useThreeLinesLayout) && tags != null && !tags.isEmpty() ? dp(9) : 0), dp(18), dp(18));
             }
         } else {
-            avatarTop = dp(9);
+            avatarTop = dp(usesChatListBadge() && !isForumCell() ? 11 : 9);
             messageNameTop = dp(31);
             timeTop = dp(16);
             errorTop = dp(38);
@@ -2541,6 +2541,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 pinLeft = dp(14);
             }
         }
+        drawUnreadDot = usesChatListBadge() && countString != null && countString.isEmpty();
         if (drawError) {
             int w = dp(21 + 8);
             messageWidth -= w;
@@ -2556,7 +2557,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         } else if (countString != null || mentionString != null || drawReactionMention || drawPollVotesMention) {
             if (countString != null) {
                 countWidth = Math.max(dp(BADGE_TEXT_MIN_WIDTH), (int) Math.ceil(Theme.dialogs_countTextPaint2.measureText(countString)));
-                countLayout = new StaticLayout(countString, Theme.dialogs_countTextPaint2, countWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
+                countLayout = drawUnreadDot ? null : new StaticLayout(countString, Theme.dialogs_countTextPaint2,
+                    countWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
                 int w = countWidth + dp(BADGE_GAP);
                 messageWidth -= w;
                 if (!LocaleController.isRTL) {
@@ -3657,7 +3659,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
             }
 
-            if (animated && (oldUnreadCount != unreadCount || oldMarkUnread != markUnread) && (!isDialogCell || (System.currentTimeMillis() - lastDialogChangedTime) > 100)) {
+            final boolean unreadChanged = animated && (oldUnreadCount != unreadCount || oldMarkUnread != markUnread);
+            final boolean listBadge = usesChatListBadge();
+            final String oldBadgeText = unreadChanged && listBadge ? getUnreadBadgeText(oldUnreadCount, oldMarkUnread) : null;
+            final String newBadgeText = unreadChanged && listBadge ? getUnreadBadgeText(unreadCount, markUnread) : null;
+            final boolean badgeChanges = !listBadge || !TextUtils.isEmpty(oldBadgeText) && !TextUtils.isEmpty(newBadgeText)
+                && !oldBadgeText.equals(newBadgeText) && oldBadgeText.length() == newBadgeText.length();
+            if (unreadChanged && badgeChanges
+                && (!isDialogCell || (System.currentTimeMillis() - lastDialogChangedTime) > 100)) {
                 if (countAnimator != null) {
                     countAnimator.cancel();
                 }
@@ -3687,8 +3696,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     countAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
                 }
                 if (drawCount && drawCount2 && countLayout != null) {
-                    String oldStr = String.format("%d", oldUnreadCount);
-                    String newStr = String.format("%d", unreadCount);
+                    String oldStr = listBadge ? oldBadgeText : String.format("%d", oldUnreadCount);
+                    String newStr = listBadge ? newBadgeText : String.format("%d", unreadCount);
 
                     if (oldStr.length() == newStr.length()) {
                         SpannableStringBuilder oldSpannableStr = new SpannableStringBuilder(oldStr);
@@ -5010,7 +5019,38 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private TextPaint getTimeTextPaint() {
+        if (usesChatListBadge()) {
+            return Theme.dialogs_timePaint;
+        }
         return drawCount ? (isCounterMuted() ? Theme.dialogs_timePaintBold : Theme.dialogs_timePaintBoldAccent) : Theme.dialogs_timePaint;
+    }
+
+    private boolean usesChatListBadge() {
+        return isDialogCell && !isTopic && !isSavedDialog && customDialog == null
+                && currentDialogFolderId == 0 && !isDialogCommunity();
+    }
+
+    private String getUnreadBadgeText(int unread, boolean manuallyUnread) {
+        if (unread == 0 && !manuallyUnread) {
+            return null;
+        }
+        int style = SharedConfig.UNREAD_COUNT;
+        if (usesChatListBadge()) {
+            if (currentDialogId >= 0 || chat == null) {
+                style = SharedConfig.privateUnreadStyle;
+            } else if (ChatObject.isChannelAndNotMegaGroup(chat) && !chat.monoforum) {
+                style = SharedConfig.channelUnreadStyle;
+            } else {
+                style = SharedConfig.groupUnreadStyle;
+            }
+        }
+        if (style == SharedConfig.UNREAD_HIDDEN) {
+            return null;
+        }
+        if (style == SharedConfig.UNREAD_DOT || unread == 0) {
+            return "";
+        }
+        return style == SharedConfig.UNREAD_COMPACT && unread > 99 ? "99+" : String.format("%d", unread);
     }
 
     private boolean isCounterMuted() {
@@ -5315,6 +5355,17 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private void drawCounter(Canvas canvas, boolean drawCounterMuted, int countTop, int countLeftLocal, int countLeftOld, float globalScale, boolean outline) {
+        if (drawUnreadDot) {
+            if (drawCount && drawCount2) {
+                Paint paint = drawCounterMuted ? Theme.dialogs_countGrayPaint : Theme.dialogs_countPaint;
+                int previousAlpha = paint.getAlpha();
+                paint.setAlpha((int) (previousAlpha * (1f - reorderIconProgress)));
+                canvas.drawCircle(countLeftLocal + (countWidth + dp(BADGE_TEXT_PADDING * 2)) / 2f,
+                        countTop + dp(BADGE_SIZE) / 2f, dp(4) * globalScale, paint);
+                paint.setAlpha(previousAlpha);
+            }
+            return;
+        }
         final boolean drawBubble = isForumCell() || isFolderCell();
         if (drawCount && drawCount2 || countChangeProgress != 1f) {
             final float progressFinal = (unreadCount == 0 && !markUnread) ? 1f - countChangeProgress : countChangeProgress;

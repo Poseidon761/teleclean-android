@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/teleclean_icon_4" />
+    <foreground android:drawable="@drawable/teleclean_mark" />
+</adaptive-icon>

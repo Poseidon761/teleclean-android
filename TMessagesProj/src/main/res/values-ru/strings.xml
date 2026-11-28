@@ -263,4 +263,14 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="TeleCleanIntro">Неофициальный клиент, который подключается к Telegram через Telegram API.</string>
+    <string name="TeleCleanChatList">Вид списка чатов</string>
+    <string name="TeleCleanShowFolders">Показывать папки чатов</string>
+    <string name="TeleCleanPrivateChats">Личные чаты</string>
+    <string name="TeleCleanGroups">Группы</string>
+    <string name="TeleCleanChannels">Каналы</string>
+    <string name="TeleCleanUnreadCount">Счётчик</string>
+    <string name="TeleCleanUnreadCompact">До 99+</string>
+    <string name="TeleCleanUnreadDot">Точка</string>
+    <string name="TeleCleanUnreadHidden">Скрыто</string>
 </resources>

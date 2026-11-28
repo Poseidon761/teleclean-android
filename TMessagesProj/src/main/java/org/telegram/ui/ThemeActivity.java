@@ -207,6 +207,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int bubbleRadiusInfoRow;
     private int chatListHeaderRow;
     private int chatListRow;
+    private int chatListDisplayRow;
     private int chatListInfoRow;
     private int themeListRow;
     private int themeListRow2;
@@ -671,6 +672,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         bubbleRadiusInfoRow = -1;
         chatListHeaderRow = -1;
         chatListRow = -1;
+        chatListDisplayRow = -1;
         chatListInfoRow = -1;
         chatBlurRow = -1;
         pauseOnRecordRow = -1;
@@ -776,6 +778,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
             chatListHeaderRow = rowCount++;
             chatListRow = rowCount++;
+            chatListDisplayRow = rowCount++;
             chatListInfoRow = rowCount++;
 
             appIconHeaderRow = rowCount++;
@@ -1481,6 +1484,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 });
                 builder.setNegativeButton(getString("Cancel", R.string.Cancel), null);
                 showDialog(builder.create());
+            } else if (position == chatListDisplayRow) {
+                presentFragment(new ChatListAppearanceActivity());
             } else if (position == chatBlurRow) {
                 SharedConfig.toggleChatBlur();
                 if (view instanceof TextCheckCell) {
@@ -2582,7 +2587,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             switch (holder.getItemViewType()) {
                 case TYPE_TEXT_SETTING: {
                     TextSettingsCell cell = (TextSettingsCell) holder.itemView;
-                    if (position == nightThemeRow) {
+                    if (position == chatListDisplayRow) {
+                        cell.setText(getString(R.string.TeleCleanChatList), false);
+                    } else if (position == nightThemeRow) {
                         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_NONE || Theme.getCurrentNightTheme() == null) {
                             cell.setTextAndValue(getString(R.string.AutoNightTheme), getString(R.string.AutoNightThemeOff), false);
                         } else {

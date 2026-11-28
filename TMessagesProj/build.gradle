@@ -144,7 +144,15 @@ android {
         coreLibraryDesugaringEnabled true
     }
 
+    def apiId = providers.environmentVariable("TELECLEAN_API_ID").orNull
+    def apiHash = providers.environmentVariable("TELECLEAN_API_HASH").orNull
+    if ((apiId != null || apiHash != null) && !(apiId != null && apiId.isInteger() && apiId.toInteger() > 0 && apiHash ==~ /[0-9a-fA-F]{32}/)) {
+        throw new GradleException("Invalid TeleClean Telegram API configuration")
+    }
+
     defaultConfig {
+        buildConfigField "int", "TELECLEAN_API_ID", apiId ?: "0"
+        buildConfigField "String", "TELECLEAN_API_HASH", '"' + (apiHash ?: '') + '"'
         minSdkVersion 23
         targetSdkVersion 36
 
@@ -255,7 +263,6 @@ def getProps(String propName) {
         return "";
     }
 }
-apply plugin: 'com.google.gms.google-services'
 
 task checkVisibility {
     doFirst {

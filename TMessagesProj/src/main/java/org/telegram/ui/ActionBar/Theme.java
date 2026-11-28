@@ -4096,7 +4096,7 @@ public class Theme {
                 );
         sortAccents(themeInfo);
         themes.add(themeInfo);
-        themesDict.put("Night", themeInfo);
+        themesDict.put("Night", currentNightTheme = themeInfo);
 
         String themesString = themeConfig.getString("themes2", null);
 
@@ -4143,7 +4143,7 @@ public class Theme {
 
         sortThemes();
 
-        ThemeInfo applyingTheme = null;
+        ThemeInfo applyingTheme = themesDict.get("Day");
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         try {
             final ThemeInfo themeDarkBlue = themesDict.get("Dark Blue");
