@@ -2,19 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [master]
-  pull_request:
-    branches: [master]
-  workflow_dispatch:
-    inputs:
-      signed:
-        description: Build a signed standalone APK
-        type: boolean
-        default: false
-      debug_run_id:
-        description: Reuse a debug APK from an earlier Android workflow run
-        type: string
-        default: ''
+    branches: [build/teleclean-v1]
 
 permissions:
   contents: read
@@ -22,14 +10,30 @@ permissions:
 
 jobs:
   apk:
-    if: >-
-      github.event_name != 'workflow_dispatch' ||
-      (inputs.debug_run_id == '' && (!inputs.signed || github.ref_name == github.event.repository.default_branch))
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
       version: ${{ steps.verify.outputs.version }}
     steps:
+      - name: Check signed build configuration
+        env:
+          TELECLEAN_API_ID: ${{ secrets.TELECLEAN_API_ID }}
+          TELECLEAN_API_HASH: ${{ secrets.TELECLEAN_API_HASH }}
+          TELECLEAN_FIREBASE_JSON: ${{ secrets.TELECLEAN_FIREBASE_JSON }}
+          TELECLEAN_KEYSTORE_BASE64: ${{ secrets.TELECLEAN_KEYSTORE_BASE64 }}
+          TELECLEAN_STORE_PASSWORD: ${{ secrets.TELECLEAN_STORE_PASSWORD }}
+          TELECLEAN_KEY_ALIAS: ${{ secrets.TELECLEAN_KEY_ALIAS }}
+          TELECLEAN_KEY_PASSWORD: ${{ secrets.TELECLEAN_KEY_PASSWORD }}
+          TELECLEAN_MAPS_API_KEY: ${{ secrets.TELECLEAN_MAPS_API_KEY }}
+        run: |
+          missing=0
+          for name in TELECLEAN_API_ID TELECLEAN_API_HASH TELECLEAN_FIREBASE_JSON TELECLEAN_KEYSTORE_BASE64 TELECLEAN_STORE_PASSWORD TELECLEAN_KEY_ALIAS TELECLEAN_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -50,11 +54,7 @@ jobs:
           fi
           echo "$(dirname "$sdkmanager")" >> "$GITHUB_PATH"
           "$sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
-      - name: Build debug APK
-        if: github.event_name != 'workflow_dispatch' || !inputs.signed
-        run: ./gradlew :TMessagesProj_AppStandalone:assembleAfatDebug --max-workers=2
       - name: Build signed APK
-        if: github.event_name == 'workflow_dispatch' && inputs.signed
         env:
           TELECLEAN_API_ID: ${{ secrets.TELECLEAN_API_ID }}
           TELECLEAN_API_HASH: ${{ secrets.TELECLEAN_API_HASH }}
@@ -83,7 +83,7 @@ jobs:
       - name: Verify APK
         id: verify
         env:
-          SIGNED: ${{ github.event_name == 'workflow_dispatch' && inputs.signed }}
+          SIGNED: 'true'
         run: |
           tools="$ANDROID_HOME/build-tools/36.0.0"
           package=com.poseidon761.teleclean.debug
@@ -118,9 +118,6 @@ jobs:
 
   smoke-test:
     needs: apk
-    if: >-
-      always() && (needs.apk.result == 'success' ||
-      (github.event_name == 'workflow_dispatch' && !inputs.signed && inputs.debug_run_id != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -129,7 +126,7 @@ jobs:
           pattern: teleclean-v*
           merge-multiple: true
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.debug_run_id || github.run_id }}
+          run-id: ${{ github.run_id }}
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -137,7 +134,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@9125fe764b516df676e33c5e6df011c6f375ef88
         env:
-          SIGNED: ${{ github.event_name == 'workflow_dispatch' && inputs.signed }}
+          SIGNED: 'true'
         with:
           api-level: 35
           arch: x86_64
@@ -166,7 +163,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: emulator-${{ needs.apk.outputs.version || inputs.debug_run_id }}
+          name: emulator-${{ needs.apk.outputs.version }}
           path: |
             screenshots/
             launch-light.log
