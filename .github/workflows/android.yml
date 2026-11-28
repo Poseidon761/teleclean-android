@@ -33,7 +33,16 @@ jobs:
       - name: Install build dependencies
         run: |
           git submodule update --init --recursive --depth 1 --jobs 4
-          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            tools_zip="$RUNNER_TEMP/android-command-line-tools.zip"
+            curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o "$tools_zip"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            unzip -q "$tools_zip" -d "$RUNNER_TEMP/android-tools"
+            mv "$RUNNER_TEMP/android-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          echo "$(dirname "$sdkmanager")" >> "$GITHUB_PATH"
+          "$sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
       - name: Build debug APK
         if: github.event_name != 'workflow_dispatch' || !inputs.publish
         run: ./gradlew :TMessagesProj_AppStandalone:assembleAfatDebug --max-workers=2
